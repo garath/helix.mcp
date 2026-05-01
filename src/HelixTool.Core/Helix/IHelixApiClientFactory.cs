@@ -11,5 +11,12 @@ public interface IHelixApiClientFactory
 
 public sealed class HelixApiClientFactory : IHelixApiClientFactory
 {
-    public IHelixApiClient Create(string? accessToken) => new HelixApiClient(accessToken);
+    private readonly Uri? _baseUri;
+
+    public HelixApiClientFactory(Uri? baseUri = null)
+    {
+        _baseUri = baseUri;
+    }
+
+    public IHelixApiClient Create(string? accessToken) => new HelixApiClient(accessToken, _baseUri);
 }

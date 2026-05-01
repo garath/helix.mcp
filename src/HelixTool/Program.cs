@@ -20,7 +20,13 @@ services.AddHttpClient("AzDO", c => c.Timeout = TimeSpan.FromMinutes(5));
 services.AddSingleton<ICredentialStore, GitCredentialStore>();
 services.AddSingleton<ChainedHelixTokenAccessor>();
 services.AddSingleton<IHelixTokenAccessor>(sp => sp.GetRequiredService<ChainedHelixTokenAccessor>());
-services.AddSingleton<IHelixApiClientFactory, HelixApiClientFactory>();
+services.AddSingleton<IHelixApiClientFactory>(_ =>
+{
+    var baseUri = Environment.GetEnvironmentVariable("HLX_HELIX_BASE_URI") is { Length: > 0 } uri
+        ? new Uri(uri)
+        : null;
+    return new HelixApiClientFactory(baseUri);
+});
 services.AddSingleton<CacheOptions>(_ =>
 {
     // Don't resolve Helix auth eagerly — let it be lazy so MCP/AzDO commands
@@ -36,7 +42,10 @@ services.AddSingleton<ICacheStore>(sp => new SqliteCacheStore(sp.GetRequiredServ
 services.AddSingleton(sp => new Lazy<HelixApiClient>(() =>
 {
     var token = sp.GetRequiredService<IHelixTokenAccessor>().GetAccessToken();
-    return new HelixApiClient(token);
+    var baseUri = Environment.GetEnvironmentVariable("HLX_HELIX_BASE_URI") is { Length: > 0 } uri
+        ? new Uri(uri)
+        : null;
+    return new HelixApiClient(token, baseUri);
 }));
 services.AddSingleton<HelixApiClient>(sp => sp.GetRequiredService<Lazy<HelixApiClient>>().Value);
 services.AddSingleton<IHelixApiClient>(sp =>
@@ -890,7 +899,13 @@ Available as `failureCategory` in JSON and MCP output.
         builder.Services.AddHttpClient("AzDO", c => c.Timeout = TimeSpan.FromMinutes(5));
         builder.Services.AddSingleton<IHelixTokenAccessor>(_ =>
             new EnvironmentHelixTokenAccessor(Environment.GetEnvironmentVariable("HELIX_ACCESS_TOKEN")));
-        builder.Services.AddSingleton<IHelixApiClientFactory, HelixApiClientFactory>();
+        builder.Services.AddSingleton<IHelixApiClientFactory>(_ =>
+        {
+            var baseUri = Environment.GetEnvironmentVariable("HLX_HELIX_BASE_URI") is { Length: > 0 } uri
+                ? new Uri(uri)
+                : null;
+            return new HelixApiClientFactory(baseUri);
+        });
         builder.Services.AddSingleton<CacheOptions>(_ =>
         {
             var opts = new CacheOptions { AuthTokenHash = null };
@@ -903,7 +918,10 @@ Available as `failureCategory` in JSON and MCP output.
         builder.Services.AddSingleton(sp => new Lazy<HelixApiClient>(() =>
         {
             var token = sp.GetRequiredService<IHelixTokenAccessor>().GetAccessToken();
-            return new HelixApiClient(token);
+            var baseUri = Environment.GetEnvironmentVariable("HLX_HELIX_BASE_URI") is { Length: > 0 } uri
+                ? new Uri(uri)
+                : null;
+            return new HelixApiClient(token, baseUri);
         }));
         builder.Services.AddSingleton<HelixApiClient>(sp => sp.GetRequiredService<Lazy<HelixApiClient>>().Value);
         builder.Services.AddSingleton<IHelixApiClient>(sp =>

@@ -12,11 +12,19 @@ public sealed class HelixApiClient : IHelixApiClient
 {
     private readonly HelixApi _api;
 
-    public HelixApiClient(string? accessToken = null)
+    public HelixApiClient(string? accessToken = null, Uri? baseUri = null)
     {
-        _api = !string.IsNullOrEmpty(accessToken)
-            ? new HelixApi(new HelixApiOptions(new HelixApiTokenCredential(accessToken)))
-            : new HelixApi();
+        var options = (baseUri, accessToken) switch
+        {
+            (not null, not null) when accessToken.Length > 0
+                => new HelixApiOptions(baseUri, new HelixApiTokenCredential(accessToken)),
+            (not null, _)
+                => new HelixApiOptions(baseUri),
+            (null, not null) when accessToken.Length > 0
+                => new HelixApiOptions(new HelixApiTokenCredential(accessToken)),
+            _ => new HelixApiOptions()
+        };
+        _api = new HelixApi(options);
     }
 
     /// <inheritdoc />

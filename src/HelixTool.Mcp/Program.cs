@@ -19,7 +19,10 @@ builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<IHelixTokenAccessor, HttpContextHelixTokenAccessor>();
 
 // Factories are singleton — create instances on demand
-builder.Services.AddSingleton<IHelixApiClientFactory, HelixApiClientFactory>();
+var helixBaseUri = Environment.GetEnvironmentVariable("HLX_HELIX_BASE_URI") is { Length: > 0 } uri
+    ? new Uri(uri)
+    : null;
+builder.Services.AddSingleton<IHelixApiClientFactory>(_ => new HelixApiClientFactory(helixBaseUri));
 builder.Services.AddSingleton<ICacheStoreFactory, CacheStoreFactory>();
 
 // CacheOptions is scoped — computed per-request from token accessor
